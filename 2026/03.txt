@@ -1,0 +1,36 @@
+Advent of Code 2026 Day 3: Foggy Forest
+https://adventofcode.com/2026/day/3
+
+Solution logic: consider a rotated square.
+
+  (x1,y1)---____
+     |           ---(x2,y2)
+     |                 |
+    |                  |
+    |                 |
+   |                  |
+   |                 |
+(x3,y3)----____      |
+              ----(x4,y4)
+
+Then if we define:
+
+  dx = x2 - x1
+  dy = y2 - y1
+
+The folowing equations must hold:
+
+  x3 = x1 - dy
+  y3 = y1 + dx
+
+  x4 = x2 - dy = x1 + dx - dy
+  y4 = y2 + dx = y1 + dy + dx
+
+Conversely, if we pick a starting point (x1, y1) and a vector (dx, dy) then
+we can calculate the other three points and check if they correspond to valid
+trees.
+
+If we try all possible values -W <= dx <= W and -H <= dy <= H then we overcount
+all squares by a factor 4 (once for each corner). To get the correct answer, we
+can either divide the result by 4, or restrict dy >= 0 and dx > 0 to ensure that
+(x1, y1) is the top-left point of the square.
