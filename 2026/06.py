@@ -39,7 +39,7 @@ def CalcGridCoords():
     b = min((v for v in corners if v != a), key=lambda v: dist_to_corner[a][v])
 
     d = dist_to_corner[a][b]
-    assert len(adj) % (d + 1) == 0   # grid should be square
+    assert len(adj) % (d + 1) == 0   # grid should be rectangular
 
     # Assign the vertices between the two corners to the first row:
     coords = {}
@@ -49,15 +49,15 @@ def CalcGridCoords():
         e = dist_to_corner[b][v]
         if c + e == d:
             coords[v] = (1, c)
-            for w in adj[v]:
-                todo.append((w, (2, c)))
+            todo.append(v)
 
     # Assign remaining vertices row by row
-    for v, (r, c) in todo:
-        if v not in coords:
-            coords[v] = r, c
-            for w in adj[v]:
-                todo.append((w, (r + 1, c)))
+    for v in todo:
+        for w in adj[v]:
+            if w not in coords:
+                r, c = coords[v]
+                coords[w] = r + 1, c
+                todo.append(w)
     return coords
 
 def Add(p, q):
@@ -70,44 +70,44 @@ def Sub(p, q):
     r2, c2 = q
     return (r1 - r2, c1 - c2)
 
-def CalcTransformedCoords(targets):
-    res = None
-    base_coords = CalcGridCoords().items()
-
+def CalcTransform():
     # This can probably be solved exactly with a matrix inversion but I'll just
     # try all eight ways of flipping the grid instead.
-    for coords in [
-        {v: (+r, +c) for v, (r, c) in base_coords},
-        {v: (+r, -c) for v, (r, c) in base_coords},
-        {v: (-r, +c) for v, (r, c) in base_coords},
-        {v: (-r, -c) for v, (r, c) in base_coords},
-        {v: (+c, +r) for v, (r, c) in base_coords},
-        {v: (+c, -r) for v, (r, c) in base_coords},
-        {v: (-c, +r) for v, (r, c) in base_coords},
-        {v: (-c, -r) for v, (r, c) in base_coords},
-    ]:
-        if all(Sub(targets[v], targets[w]) == Sub(coords[v], coords[w])
-               for v in targets for w in targets if v < w):
-            v = next(iter(targets))
-            translate = Sub(targets[v], coords[v])
-            assert res is None  # verify solution is unique
-            res = {v: Add(p, translate) for v, p in coords.items()}
-    assert res is not None
-    return res
+    transform, = (t for t in [
+            lambda p: (+p[0], +p[1]),
+            lambda p: (+p[0], -p[1]),
+            lambda p: (-p[0], +p[1]),
+            lambda p: (-p[0], -p[1]),
+            lambda p: (+p[1], +p[0]),
+            lambda p: (+p[1], -p[0]),
+            lambda p: (-p[1], +p[0]),
+            lambda p: (-p[1], -p[0]),
+        ] if all(
+                Sub(targets[v], targets[w]) == Sub(t(coords[v]), t(coords[w]))
+                for v in targets for w in targets if v < w))
+
+    v = next(iter(targets))
+    translation = Sub(targets[v], transform(coords[v]))
+    return lambda p: Add(transform(p), translation)
+
+coords = CalcGridCoords()
 
 if len(adj) == 9:
     # sample
-    coords = CalcTransformedCoords({
+    targets = {
         1: (11, 20),
         2: (10, 22),
         3: (12, 20),
-    })
-    print(*coords[7], sep=',')
+    }
+    answer2_id = 7
 else:
     # official input
-    coords = CalcTransformedCoords({
+    targets = {
         1: (47, 30),
         2: (29, 59),
         3: (56, 35)
-    })
-    print(*coords[2026], sep=',')
+    }
+    answer2_id = 2026
+
+transform = CalcTransform()
+print(*transform(coords[answer2_id]), sep=',')
