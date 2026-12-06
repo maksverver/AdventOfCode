@@ -18,7 +18,7 @@ run_test() {
   failed=0
   for solver in ${base}*.py; do
     id=${solver%.py}
-    received=$(${PYTHON} "${solver}" <"$input")
+    received=$(TEST=1 ${PYTHON} "${solver}" <"$input")
     expected=$(cat "${TESTDIR}/$1")
     if [ "$expected" = "$received" ]; then
       echo "$id passed"
