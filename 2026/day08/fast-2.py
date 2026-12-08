@@ -1,13 +1,26 @@
 import hashlib
 from math import floor, sqrt
 import sys
-from timing import timed
+from timing import timed, print_total_time
 
-seed = sys.stdin.readline().removeprefix('Seed:').strip()
-start = int(sys.stdin.readline().removeprefix('Password start:'))
-length = int(sys.stdin.readline().removeprefix('Password length:'))
-seed_reversed = seed[::-1]
+@timed
+def ParseInput():
+    global seed, start, length
+    seed = sys.stdin.readline().removeprefix('Seed:').strip()
+    start = int(sys.stdin.readline().removeprefix('Password start:'))
+    length = int(sys.stdin.readline().removeprefix('Password length:'))
 
+@timed
+def Prepare(min_buffer_size):
+    global buffer, buffer_reversed
+    chars = list(seed)
+    chars.append(chars[0])
+    n = 2
+    while len(chars) < min_buffer_size:
+        chars.extend(chars[2*n - 2:n - 2:-1])
+        n += 1
+    buffer = ''.join(chars)
+    buffer_reversed = buffer[::-1]
 
 # Let t(i) = i(i + 1)/2 = the i-th triangular number
 #
@@ -28,16 +41,15 @@ def u(j):
     return floor((sqrt(1 + 8*j) - 1)/2)
 
 def GetForwards(begin, end, output):
-    m = len(seed)
-    if end <= m:
-        output(seed[begin:end])
+    if end <= len(buffer):
+        output(buffer[begin:end])
         return
-    if begin < m:
-        GetForwards(begin, m, output)
-        GetForwards(m, end, output)
+    if begin < len(buffer):
+        GetForwards(begin, len(buffer), output)
+        GetForwards(len(buffer), end, output)
         return
-    n = u(begin - m)
-    i = m + t(n)
+    n = u(begin - len(seed))
+    i = len(seed) + t(n)
     j = i + n + 1
     while end > j:
         GetBackwards(n, n + (j - begin), output)
@@ -48,16 +60,15 @@ def GetForwards(begin, end, output):
     GetBackwards(n + (j - end), n + (j - begin), output)
 
 def GetBackwards(begin, end, output):
-    m = len(seed)
-    if end <= m:
-        output(seed_reversed[m - end:m - begin])
+    if end <= len(buffer):
+        output(buffer_reversed[len(buffer) - end:len(buffer) - begin])
         return
-    if begin < m:
-        GetBackwards(m, end, output)
-        GetBackwards(begin, m, output)
+    if begin < len(buffer):
+        GetBackwards(len(buffer), end, output)
+        GetBackwards(begin, len(buffer), output)
         return
-    n = u(end - 1 - m)
-    i = m + t(n)
+    n = u(end - 1 - len(seed))
+    i = len(seed) + t(n)
     j = i + n + 1
     while i > begin:
         GetForwards(n + (j - end), n + (j - i), output)
@@ -73,7 +84,11 @@ def SolveCase(start, length):
     GetForwards(start - 1, start + length - 1, blocks.append)
     return ''.join(blocks)
 
-for add in (0, 10**14):
-    s = SolveCase(start + add, length)
-    print(s)
-    print(hashlib.sha256(s.encode()).hexdigest(), file=sys.stderr)
+if __name__ == '__main__':
+    ParseInput()
+    Prepare(50_000)
+    for add in (0, 10**14):
+        s = SolveCase(start + add, length)
+        print(s)
+        print(hashlib.sha256(s.encode()).hexdigest(), file=sys.stderr)
+    print_total_time()
